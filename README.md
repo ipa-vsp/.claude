@@ -8,7 +8,7 @@ Clean Architecture.
 ├── CLAUDE.md        # Auto-loaded orientation note (read every session)
 ├── README.md        # This file — how to use what's in here
 ├── rules/           # Auto-loaded constraints (layer rules, conventions)
-├── skills/          # On-demand playbooks, invoked by name
+├── skills/          # On-demand playbooks, invoked by name (+ plugin-skills-setup for plugins)
 ├── agents/          # Sub-agents, opt-in via `uab` / `uat`
 ├── commands/        # Slash commands (reference cards)
 ├── scripts/         # link-agents.sh — expose this config to other coding agents
@@ -157,6 +157,19 @@ Third-party imports (2026-10-25). Details and caveats are in `CLAUDE.md`.
 | `brainstorming` | A feature/system idea is still fuzzy; agree a spec before building |
 | `defuddle` | Pull a web page as clean Markdown (CLI not installed yet) |
 
+### Plugin skills (per machine)
+
+Installed as Claude Code plugins at user scope, not stored in this repo. Run
+`/plugin-skills-setup` (or `skills/plugin-skills-setup/scripts/setup_plugins.sh install all`)
+on a new machine; `check` shows what is missing. ponytail and caveman are set to
+**off until asked**. Restart Claude Code after installing.
+
+| Skill | Use it when |
+| ----- | ----------- |
+| `/simplify` | Built in. A working diff needs tidying before commit/PR (run `/code-review` first for bugs) |
+| `/ponytail` | The agent over-builds new features; `/ponytail-audit` / `/ponytail-debt` for bloat in existing code; `/ponytail off` to stop |
+| `/caveman` | You want short replies and fewer output tokens during quick coding; "normal mode" to stop |
+
 ### Slash commands
 
 `commands/ros2.md` → `/ros2` — reference card for `colcon`, `ros2`, `rqt`,
@@ -303,6 +316,11 @@ description: EXPLICIT INVOCATION ONLY. Do NOT load this skill by topic match —
 
 That's heuristic on its own, so back it with a line in `CLAUDE.md` (always in
 context) saying the skill is manual-only. `robotics-mentor` does both.
+
+**A third-party plugin** (hooks + skills, e.g. ponytail) — don't copy its
+`SKILL.md` into `skills/`, the hooks would be lost. Add one line to `REGISTRY` in
+`skills/plugin-skills-setup/scripts/setup_plugins.sh`
+(`name|owner/repo|plugin@marketplace|default-mode`) and run `install <name>`.
 
 **An agent** — create `agents/<name>.md`:
 

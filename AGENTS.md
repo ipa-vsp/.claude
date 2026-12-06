@@ -53,6 +53,18 @@ The `isaaclab` skill routes to specialized sub-skills under `.agents/skills/isaa
 | ---------------- | ----------- |
 | `harness2-setup` | Install Harness² (`harness2-cli` fork) and set up a project for Claude Code / Codex / agy: init, guardrails, first task, doctor, dry-run. Never starts a real run. See `wiki/runbooks/Harness2 setup and usage.md` |
 | `rea-wiki-vault` | Portable router to this vault from any workspace (Claude `/rea-wiki-vault`, Codex `$rea-wiki-vault`, agy): `--help`, `doctor`, `bootstrap`, `init`/`map`/`graph` a target, and routes for trace / ingest / query / debug / test / experiment / adr / runbook / lint / rea. Helper `scripts/vault.py` previews by default; `--apply` writes. Defers to this vault's `CLAUDE.md`. Installer + tests stay in `rea-wiki-vault-skill/` |
+| `plugin-skills-setup` | Install / check / update / uninstall the plugin skills below (ponytail, caveman) at user scope, default mode off; confirms built-in `/simplify`. `scripts/setup_plugins.sh check \| install \| defaults \| uninstall`. Never touches `statusLine`; never installs the caveman CLI |
+
+### Plugin skills (installed per machine, user scope)
+
+Not files in this repo: Claude Code plugins installed with `/plugin-skills-setup`
+(`/simplify` is built in). ponytail and caveman are **off until asked** on this machine.
+
+| Skill | Use it when | Don't use it for |
+| ----- | ----------- | ---------------- |
+| `/simplify` (built in) | A change works and you want the diff tidied before commit/PR: reuse, less nesting, fewer layers. Quality only, no bug hunt: run `/code-review` first, then `/simplify` | Finding bugs |
+| `/ponytail [lite\|full\|ultra\|off]` (DietrichGebert/ponytail) | New features where the agent over-builds (extra abstractions, speculative options). `/ponytail-audit` and `/ponytail-debt` rank bloat in existing code; `/ponytail-review` reviews a diff for it | Safety-critical paths, lifecycle/QoS boilerplate the rules require: ROS 2 rules in `rules/` win over "less code" |
+| `/caveman` (JuliusBrussee/caveman) | Fast back-and-forth coding when you know the context; saves output tokens. "normal mode" ends it | Explanations, design discussions, docs, ADRs, reviewer-agent reports |
 
 ### Learning (manual-only)
 
