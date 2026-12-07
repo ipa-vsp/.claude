@@ -51,12 +51,16 @@ The `isaaclab` skill routes to specialized sub-skills under `.claude/skills/isaa
 | ---------------- | ----------- |
 | `harness2-setup` | Install Harness² (`harness2-cli` fork) and set up a project for Claude Code / Codex / agy: init, guardrails, first task, doctor, dry-run. Never starts a real run. See `wiki/runbooks/Harness2 setup and usage.md` |
 | `rea-wiki-vault` | Portable router to this vault from any workspace (Claude `/rea-wiki-vault`, Codex `$rea-wiki-vault`, agy): `--help`, `doctor`, `bootstrap`, `init`/`map`/`graph` a target, and routes for trace / ingest / query / debug / test / experiment / adr / runbook / lint / rea. Helper `scripts/vault.py` previews by default; `--apply` writes. Defers to this vault's `CLAUDE.md`. Installer + tests stay in `rea-wiki-vault-skill/` |
-| `plugin-skills-setup` | Install / check / update / uninstall the plugin skills below (ponytail, caveman) at user scope, default mode off; confirms built-in `/simplify`. `scripts/setup_plugins.sh check \| install \| defaults \| uninstall`. Never touches `statusLine`; never installs the caveman CLI |
+| `plugin-skills-setup` | Install / check / update / uninstall the plugin skills below (ponytail, caveman) and `code-simplify` for **Claude Code, Codex, agy and Copilot CLI** at user scope, default mode off. `scripts/setup_plugins.sh check \| install \| defaults \| uninstall [--agent claude\|codex\|agy\|copilot]`. Never touches `statusLine`; never installs the caveman CLI; runs caveman's installer with telemetry off |
+| `code-simplify` | Portable `/simplify` for Codex / agy / Copilot (`$code-simplify`, `/code-simplify`): tidy a working diff for reuse, needless code, efficiency, layer. In Claude Code use built-in `/simplify` |
+| `graphify` | Any input (code, docs, papers) → persistent knowledge graph with query/path/explain; `/graphify` (see bottom of this file). Companion of `rea-wiki-vault` |
 
 ### Plugin skills (installed per machine, user scope)
 
-Not files in this repo: Claude Code plugins installed with `/plugin-skills-setup`
-(`/simplify` is built in). ponytail and caveman are **off until asked** on this machine.
+Not files in this repo: plugins installed with `/plugin-skills-setup` for Claude Code, Codex,
+agy and Copilot CLI (`/simplify` is built into Claude Code; other agents use `code-simplify`).
+ponytail and caveman are **off until asked** on this machine. Invocation: Claude/agy `/caveman`,
+Codex `$caveman`, Copilot `/ponytail:ponytail`.
 
 | Skill | Use it when | Don't use it for |
 | ----- | ----------- | ---------------- |
@@ -82,6 +86,8 @@ bundled scripts by full path with `python3 -I`; the user's project folder stays 
 | `ste`               | ASD-STE100 Simplified Technical English with `ste_check.py`. Only when asked by name (`/ste`) — useful for runbooks and safety warnings |
 | `image-to-video`    | Pruna AI single-scene video from stills + TTS. Needs a paid Pruna API key and companion skills (`p-video-2`, `pruna-api`, …) that are **not installed**; never make paid calls without approval |
 | `brainstorming`     | Rough idea → agreed design/spec before building (explore first, one question per message, 2–3 approaches, spec sign-off). Its `plan-first` hand-off skill is absent: use plan mode, and `clean-arch-architect` under `uab` for ROS 2 designs; a resulting design decision is filed as an ADR |
+| `linkedin-post`     | Write, reformat and score LinkedIn posts + pinned/first comments (newsletter promotion). Third-party (charlie947/social-media-skills); untracked until committed |
+| `cv-toolkit`        | CV/resume review against a job description, six modes, one question per message. Never invents candidate facts |
 | `defuddle`          | Web page → clean Markdown via `defuddle parse <url> --md`; fits vault website ingests (save output under `raw/<target>/docs/` with URL + sha256). The `defuddle` CLI is **not installed** (npm `defuddle` 0.19.6 available): ask before `npm install -g defuddle`; until then use WebFetch |
 
 These write prose, not wiki notes: vault notes still follow the vault `CLAUDE.md`
@@ -105,6 +111,7 @@ Once activated it stays on for the session until the user says "just tell me" /
 | ----------------------------- | ----------- |
 | `rust-architecture`           | Crate layering, public API design, typed errors, plugin traits, static registry |
 | `rust-ffi`                    | Safe C++ interop with `cxx` (Pinocchio, coal, OMPL), `build.rs`, `unsafe` policy, sanitizers |
+| `rust-patterns`               | Idiomatic Rust 2024: ownership, typed errors, traits, async, `unsafe` policy, clippy clean |
 | `rust-testing`                | Numerical/robotics tests: tolerances, SE(3), FD Jacobians, property, golden/parity, statistical oracles |
 | `robotics-planning-benchmark` | Reproducible planner / IK / collision benchmarks, metrics, reports |
 
