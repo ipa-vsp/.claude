@@ -132,8 +132,8 @@ Commands arrive in a subscription and reach `update` through a real-time box.
 ```cpp
 // file: velocity_controller.cpp
 #include <algorithm>
+#include <chrono>
 #include <cmath>
-#include <cstdint>
 #include <exception>
 #include <memory>
 #include <string>
@@ -186,7 +186,9 @@ public:
     joint_ = get_node()->get_parameter("joint").as_string();
     max_velocity_ = get_node()->get_parameter("max_velocity").as_double();
     timeout_s_ = get_node()->get_parameter("command_timeout_s").as_double();
-    if (joint_.empty() || max_velocity_ <= 0.0 || timeout_s_ <= 0.0) {
+    // NaN and infinity would switch off the speed limit or the timeout.
+    const auto valid = [](double v) {return std::isfinite(v) && v > 0.0;};
+    if (joint_.empty() || !valid(max_velocity_) || !valid(timeout_s_)) {
       RCLCPP_ERROR(get_node()->get_logger(), "invalid parameters");
       return CallbackReturn::ERROR;
     }
@@ -194,7 +196,7 @@ public:
       "~/command", rclcpp::QoS(1),
       [this](const std_msgs::msg::Float64 & msg) {
         if (std::isfinite(msg.data)) {
-          command_box_.set(Command{msg.data, get_node()->now().nanoseconds()});
+          command_box_.set(Command{msg.data, Clock::now()});
         }
       });
     return CallbackReturn::SUCCESS;
@@ -214,23 +216,25 @@ public:
            CallbackReturn::ERROR;
   }
 
-  return_type update(const rclcpp::Time & time, const rclcpp::Duration &) override
+  return_type update(const rclcpp::Time &, const rclcpp::Duration &) override
   {
     if (const auto latest = command_box_.try_get()) {
       command_ = *latest;
     }
-    const double age_s = static_cast<double>(time.nanoseconds() - command_.stamp_ns) * 1e-9;
-    const bool fresh = command_.stamp_ns > 0 && age_s <= timeout_s_;
+    // Steady clock: ROS time can pause or jump back, and the old command would stay fresh.
+    const std::chrono::duration<double> age = Clock::now() - command_.stamp;
+    const bool fresh = command_.stamp != Clock::time_point{} && age.count() <= timeout_s_;
     const double velocity =
       fresh ? std::clamp(command_.velocity, -max_velocity_, max_velocity_) : 0.0;
     return command_interfaces_[0].set_value(velocity) ? return_type::OK : return_type::ERROR;
   }
 
 private:
+  using Clock = std::chrono::steady_clock;
   struct Command
   {
     double velocity{0.0};
-    int64_t stamp_ns{0};
+    Clock::time_point stamp{};  // default: no command yet
   };
 
   std::string joint_;
