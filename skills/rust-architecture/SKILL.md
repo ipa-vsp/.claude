@@ -1,21 +1,24 @@
 ---
 name: rust-architecture
-description: Rust crate layering and public API design for a Clean Architecture robotics workspace (domain / contracts / implementations / adapters). Use when creating or changing a Rust crate, adding a dependency between crates, designing public types, traits, errors, plugin contracts or a static plugin registry, or porting a C++ interface to Rust.
+description: Rust crate layering and public API design for a Clean Architecture workspace (domain / contracts / implementations / adapters). Use when creating or changing a Rust crate, adding a dependency between crates, designing public types, traits, errors, plugin contracts or a static plugin registry, or porting a C++ interface to Rust.
 ---
 
 # Rust Architecture and API Design
 
-How to structure a Cargo workspace so that robotics domain code stays free
-of ROS 2, Python and C++, and how to design public Rust APIs that are hard
-to misuse. Written for Arche (`src/rust/crates/`), applicable to any layered
-Rust robotics workspace.
+How to structure a Cargo workspace so that domain code stays free of
+frameworks (ROS 2, web, database, Python, C++), and how to design public Rust
+APIs that are hard to misuse. The layering idea itself is in
+`clean-architecture`; this skill is its Rust form. Examples use a robotics
+workspace with a `robot-` crate prefix.
+
+**Working in Arche?** Read [references/arche.md](references/arche.md) first.
 
 ## When to Use
 
 - Creating a new crate or deciding which crate a type/trait belongs in
 - Adding a dependency (internal or external) to a crate
 - Designing public structs, enums, traits, error types or request/result types
-- Porting a C++ class or interface (for example an `arche_base` contract) to Rust
+- Porting a C++ class or interface to Rust
 - Designing plugin contracts, capability negotiation or a registry
 - Reviewing a Rust PR for layering or API problems
 
@@ -24,26 +27,24 @@ Rust robotics workspace.
 - Writing the `cxx` bridge itself → `rust-ffi`
 - Writing tests, tolerances, golden files → `rust-testing`
 - Measuring and comparing planners → `robotics-planning-benchmark`
-- ROS 2 node design (even in Rust) → the `ros2_*` skills; this skill only
+- ROS 2 node design (even in Rust) → `ros2-development`; this skill only
   decides that ROS code lives in the adapter crate
 
-## Before You Start (Arche)
+## Before You Start
 
-1. Read `src/arche/docs/migration/RUST_WORKSPACE.md` (crate map, allowed
-   edges) and the matching row of `COMPATIBILITY_MATRIX.md` (what C++
-   behaviour must be preserved, which parity oracle applies).
-2. Read `.claude/rules/clean_architecture.md`. Its layer rules apply to Rust
-   unchanged.
-3. Check `STATUS.md` for the current step. Do not implement items planned
-   for a later step.
+1. Read the workspace `Cargo.toml` (edition, `rust-version`, lints) and any
+   crate map or ADRs. The project's rules win over this skill.
+2. A small binary or library needs one crate with modules, not this layout.
+   Split into crates when a boundary has to be enforced by the compiler, when
+   build time demands it, or when a part is reused.
 
 ## Layer Model
 
 ```text
-adapters / composition roots   arche-ros2  arche-python  arche-cli  arche-benchmark
-implementations                arche-kinematics  arche-planning  arche-trajectory | arche-ffi-*
-contracts                      arche-plugin-api
-domain                         arche-core ← arche-model ← arche-scene
+adapters / composition roots   robot-ros2  robot-python  robot-cli  robot-benchmark
+implementations                robot-kinematics  robot-planning  robot-trajectory | robot-ffi-*
+contracts                      robot-plugin-api
+domain                         robot-core ← robot-model ← robot-scene
 ```
 
 | Layer | Contains | May depend on | Never |
@@ -55,15 +56,13 @@ domain                         arche-core ← arche-model ← arche-scene
 
 Rules:
 - **Dependencies point inward only.** Cargo forbids cycles, but not
-  inward-to-outward edges. In Arche those edges are checked by
-  `rust/tools/check_layering.py` and `rust/deny.toml` `[bans]`. Update both when
-  adding a crate.
+  inward-to-outward edges. Check them in CI (`cargo deny` `[bans]`, or a script
+  over `cargo metadata`) and update that check when adding a crate.
 - **Composition happens only in roots.** Only an adapter chooses between
-  `arche-ffi-pinocchio` and a native kinematics implementation and passes
+  `robot-ffi-pinocchio` and a native kinematics implementation and passes
   `Box<dyn Kinematics>` / `Arc<dyn Kinematics>` inward.
-- **One reason to exist per crate.** Create a crate when it has a consumer
-  in the current step. Do not create empty speculative crates; record them
-  as "proposed" in the workspace doc instead.
+- **One reason to exist per crate.** Create a crate when it has a consumer.
+  Do not create empty speculative crates.
 
 ## Crate Checklist
 
@@ -73,9 +72,8 @@ Rules:
 - [ ] external deps added under `[workspace.dependencies]`, referenced as
       `foo.workspace = true`; `cargo deny check` still passes
 - [ ] crate-level `//!` docs: purpose, layer, what is *not* here, C++ parity source
-- [ ] added to `ALLOWED` in `rust/tools/check_layering.py` and the crate map
-- [ ] no `unsafe` (only `arche-ffi-*` may `#![allow(unsafe_code)]`)
-- [ ] `STATUS.md` row updated with evidence (test names, commands)
+- [ ] added to the project's layering check and crate map, if it has them
+- [ ] no `unsafe` (only `robot-ffi-*` may `#![allow(unsafe_code)]`)
 
 ## API Design Rules
 
@@ -117,7 +115,7 @@ Rules:
   (no solution exists / not found in budget), *cancelled*, *timeout*,
   *backend failure*. A caller must be able to retry only what is retryable.
 - When porting C++ status codes, write the mapping table into the error
-  type's docs (`ErrorCode::kInvalidState` → `ArcheError::InvalidState`).
+  type's docs (`ErrorCode::kInvalidState` → `RobotError::InvalidState`).
 
 ### Traits (plugin contracts)
 
@@ -146,26 +144,26 @@ Rules:
 
 | Anti-pattern | Instead |
 |---|---|
-| `arche-core` imports `rclrs`/`r2r` message types | Conversions in `arche-ros2` (`From`/`TryFrom` there) |
+| `robot-core` imports `rclrs`/`r2r` message types | Conversions in `robot-ros2` (`From`/`TryFrom` there) |
 | Public fn takes `nalgebra`/`cxx` types from a backend crate | Own domain types; convert at the boundary |
 | `pub` fields on types with invariants | Private fields + validating constructor + getters |
 | `Result<T, String>` / `Box<dyn Error>` in library APIs | Typed error enum |
 | `downcast_ref::<PinocchioModel>()` to reach missing data | Add it to the trait/capabilities |
 | Global singleton registry with life-before-main tricks | Explicit `Registry::new()` + `register(...)` in the composition root |
 | Copying C++ getters/setters 1:1 | Rust value types; builders only for >4 optional fields |
-| Hidden `Instant::now()`/`thread_rng()` inside algorithms | Clock/seed injected via request |
+| Hidden `Instant::now()`/`rand::rng()` inside algorithms | Clock/seed injected via request |
 
 ## Workflow for a Port (C++ → Rust)
 
-1. Find the row in `COMPATIBILITY_MATRIX.md`; list the *must preserve*
-   and *must change* items.
+1. List the behaviour that must be preserved and the behaviour that must
+   change, with the C++ source line for each.
 2. Write the public API as types + docs + `todo`-free signatures; review the
    layering before implementing.
 3. Write parity tests first (`rust-testing`), using the C++ tolerance.
 4. Implement; run `cargo fmt --check`, `clippy -D warnings`, tests, layering
    check, `cargo deny`.
 5. Record behaviour changes as ADRs (`references/api-checklist.md` has the
-   template) and update `STATUS.md` with evidence.
+   template).
 
 ## References
 
@@ -173,3 +171,4 @@ Rules:
   checklist for public API PRs, plus the ADR template
 - [references/plugin-registry.md](references/plugin-registry.md) — contract
   trait, capabilities, cancellation and static registry example
+- [references/arche.md](references/arche.md) — project notes for Arche only

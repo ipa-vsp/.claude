@@ -1,4 +1,10 @@
-# ROS2 Common Commands
+---
+description: Reference card for colcon, ros2 and rqt commands
+---
+
+# ROS 2 commands
+
+Run `colcon` from the workspace root.
 
 ## Build System (colcon)
 
@@ -7,16 +13,16 @@
 | **Build Workspace** | `colcon build --symlink-install`            | Build all packages with symlinks (allows python changes without rebuild) |
 | **Build Package**   | `colcon build --packages-select <pkg_name>` | Build a specific package only                                            |
 | **Build Up To**     | `colcon build --packages-up-to <pkg_name>`  | Build a package and its dependencies                                     |
-| **Clean Build**     | `rm -rf build/ install/ log/`               | Remove build artifacts (use with caution)                                |
+| **Clean Package**   | `rm -rf build/<pkg_name> install/<pkg_name>` | Remove one package's artifacts, from the workspace root                  |
 | **Test**            | `colcon test`                               | Run tests for all packages                                               |
 | **Test Output**     | `colcon test-result --all`                  | Show test results                                                        |
 
 ## Environment
 
 | Action             | Command                     | Description                  |
-| ------------------ | --------------------------- | ---------------------------- | ------------------------------- |
+| ------------------ | --------------------------- | ---------------------------- |
 | **Source Overlay** | `source install/setup.bash` | Source the workspace overlay |
-| **Check Env**      | `printenv                   | grep ROS`                    | Check ROS environment variables |
+| **Check Env**      | `printenv \| grep -E 'ROS_\|RMW'` | Check ROS environment variables |
 
 ## Introspection (ros2)
 
@@ -33,7 +39,7 @@
 | -------------------------------------- | ------------------------------------------------ |
 | `ros2 topic list`                      | List all active topics                           |
 | `ros2 topic echo <topic>`              | Print messages from a topic to screen            |
-| `ros2 topic info <topic>`              | Show message type and publisher/subscriber count |
+| `ros2 topic info -v <topic>`           | Show type, endpoints and their QoS               |
 | `ros2 topic pub <topic> <type> <args>` | Publish a message manually                       |
 | `ros2 topic hz <topic>`                | Check publishing frequency                       |
 | `ros2 topic bw <topic>`                | Check bandwidth usage                            |
@@ -45,13 +51,23 @@
 | `ros2 service list`                         | List available services |
 | `ros2 service call <service> <type> <args>` | Call a service manually |
 | `ros2 service type <service>`               | Show service type       |
+| `ros2 service info -v <service>`            | Show clients, servers and QoS (`-v`: Lyrical) |
 
 ### Actions
 
 | Command                                        | Description            |
 | ---------------------------------------------- | ---------------------- |
 | `ros2 action list`                             | List available actions |
-| `ros2 action send_goal <action> <type> <goal>` | Send an action goal    |
+| `ros2 action send_goal -f <action> <type> <goal>` | Send a goal and show feedback |
+
+### Lifecycle and ros2_control
+
+| Command | Description |
+| --- | --- |
+| `ros2 lifecycle get <node>` | Show the state |
+| `ros2 lifecycle set <node> activate` | Trigger a transition |
+| `ros2 control list_controllers` | Show controllers and states |
+| `ros2 control list_hardware_components` | Show hardware and states |
 
 ### Parameters
 
@@ -62,7 +78,15 @@
 | `ros2 param set <node> <param> <value>` | Set a parameter value dynamically     |
 | `ros2 param dump <node>`                | Dump all parameters of a node to YAML |
 
-## Debugging Implementation
+### Bags
+
+| Command | Description |
+| --- | --- |
+| `ros2 bag record --topics <t1> <t2> -o <dir>` | Record topics |
+| `ros2 bag info <dir>` | Show content |
+| `ros2 bag play <dir> --clock 100` | Play and publish `/clock` |
+
+## Tools
 
 | Tool            | Command                          | Description                               |
 | --------------- | -------------------------------- | ----------------------------------------- |

@@ -6,8 +6,12 @@ description: Testing numerical and robotics Rust code — float tolerances, SE(3
 # Numerical and Robotics Testing in Rust
 
 How to write Rust tests that catch real numerical bugs without being
-flaky, and how to prove parity with a legacy C++ implementation. In Arche,
-shared helpers live in `rust/crates/arche-testkit` (dev-dependency only).
+flaky, and how to prove parity with a legacy C++ implementation. For ordinary
+(non-numerical) crates, start at [General Cargo Test Workflow](#general-cargo-test-workflow).
+
+`robot_testkit` below stands for your project's dev-only helper crate; the
+`approx` crate gives similar assertions. In Arche, read
+`../rust-architecture/references/arche.md` first.
 
 ## When to Use
 
@@ -24,8 +28,8 @@ shared helpers live in `rust/crates/arche-testkit` (dev-dependency only).
 - Timing and solver comparison studies → `robotics-planning-benchmark`
 - FFI-specific memory testing (sanitizers) → `rust-ffi`
 - Implementing features without test changes → `rust-patterns`
-- C++ tests of the legacy packages → `cpp-testing`
-- ROS 2 launch/integration tests → `ros2_testing`
+- C++ tests → `cpp-development`
+- ROS 2 launch/integration tests → `ros2-testing`
 
 ## Test Layout
 
@@ -48,7 +52,7 @@ construction (copied input, integer-valued constants). The `float_cmp` lint
 warns about it.
 
 ```rust
-use arche_testkit::{Tolerance, assert_all_close, assert_close};
+use robot_testkit::{Tolerance, assert_all_close, assert_close};
 
 // Port of C++ EXPECT_NEAR(x, 0.5, 1e-9): keep the C++ tolerance.
 assert_close(pose.translation[0], 0.5, Tolerance::abs(1e-9));
@@ -93,9 +97,9 @@ configurations, including near-singular ones. On Lie groups, perturb with
 
 ## Rule 4: Randomness Is Seeded and Reported
 
-- Never `thread_rng()` in tests. Use a seeded RNG
-  (`rand_chacha::ChaCha8Rng::seed_from_u64(SEED)`) once the workspace adds
-  `rand`. Until then, use fixed configuration lists.
+- Never the thread RNG (`rand::rng()`, formerly `thread_rng()`) in tests. Use a
+  seeded one (`rand_chacha::ChaCha8Rng::seed_from_u64(SEED)`), or fixed
+  configuration lists when `rand` is not a dependency.
 - Put the seed in every assertion message for sampled cases:
   `assert!(ok, "seed {seed}, trial {i}: ...")`.
 - Property tests (`proptest`, once approved as a dependency): fixed
@@ -116,8 +120,7 @@ Good property candidates in robotics:
 ## Rule 5: Parity With the C++ Reference
 
 Parity tests prove that the Rust port reproduces the legacy behaviour.
-Source of truth: `arche/docs/migration/COMPATIBILITY_MATRIX.md` (oracle and
-tolerance per component).
+Keep one table in the project that names the oracle and tolerance per component.
 
 | Oracle type | Rust test does |
 |---|---|
@@ -126,18 +129,18 @@ tolerance per component).
 | `stat` | Run N fixed seeds, assert success rate ≥ the C++ threshold, report the Wilson interval |
 
 ```rust
-/// Parity: arche_kinematics_pinocchio/test/test_fk.cpp `TwoLinkFk`
+/// Parity: robot_kinematics_pinocchio/test/test_fk.cpp `TwoLinkFk`
 /// (tolerance 1e-9 m as in the C++ test).
 #[test]
 fn two_link_fk_matches_cpp() {
-    let urdf = arche_testkit::robot_fixture(
-        "arche_kinematics_pinocchio__test_fk__two_link.urdf").unwrap();
+    let urdf = robot_testkit::robot_fixture(
+        "robot_kinematics_pinocchio__test_fk__two_link.urdf").unwrap();
     // ... build model, evaluate, assert_close(..., Tolerance::abs(1e-9))
 }
 ```
 
 - **Never invent golden values.** Goldens are produced by running the C++
-  code (test-only dump harness, STATUS §6 item 4). Each golden file records
+  code (a test-only dump harness). Each golden file records
   its provenance; see [references/golden-and-parity.md](references/golden-and-parity.md).
 - **Never regenerate a golden to make a failing test pass** without
   explaining the diff in the PR.

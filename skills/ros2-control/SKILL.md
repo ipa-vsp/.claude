@@ -1,6 +1,6 @@
 ---
 name: ros2-control
-description: Implement or configure ros2_control hardware interfaces, controllers, controller manager, and URDF integration in C++. Use for plugin development, API migration, real-time data exchange, and hardware/controller testing.
+description: Implements and configures ros2_control hardware interfaces, controllers, the controller manager and URDF integration in C++. Use when writing a hardware or controller plugin, migrating ros2_control code to a newer ROS 2 release, passing data to a real-time loop, or testing controllers and hardware.
 ---
 
 # ros2_control
@@ -8,6 +8,11 @@ description: Implement or configure ros2_control hardware interfaces, controller
 Keep control algorithms and device abstractions independent of ROS. Implement
 framework lifecycle, interface conversion, and plugin registration in adapters;
 wire dependencies at the application boundary.
+
+Start from the compiled hardware component and controller in
+[references/examples.md](references/examples.md). For code written for Jazzy or
+Kilted, read [references/migration.md](references/migration.md). General ROS 2
+questions belong to `ros2-development`.
 
 ## Establish the Supported API
 
@@ -27,10 +32,8 @@ copy signatures from another release or silently upgrade dependencies.
 | Real-time handoff | Available buffer/box API, its blocking behavior, and copy/allocation costs |
 | Publishing | Publisher construction and the installed `try_publish` or lock/publish API |
 
-The [hardware initialization parameter reference](https://control.ros.org/rolling/doc/api/structhardware__interface_1_1HardwareComponentInterfaceParams.html)
-describes the newer parameter object. Use documentation matching the target
-release when implementing it; rolling documentation is not a compatibility
-promise for an older deployment.
+Use documentation that matches the target release. The rolling documentation is
+not a compatibility promise for an older deployment.
 
 ## Hardware Interfaces and Lifecycle
 

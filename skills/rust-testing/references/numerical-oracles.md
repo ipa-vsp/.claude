@@ -1,8 +1,8 @@
 # Numerical Oracles (code)
 
-Dependency-free helpers on plain arrays. Once `arche-core` has its own
-`Pose`/`Rotation` types (Step 02), implement the same checks on those types
-in `arche-testkit`.
+Dependency-free helpers on plain arrays. If your domain crate has its own
+`Pose`/`Rotation` types, implement the same checks on those types
+in the shared test helper crate.
 
 ## Angle wrapping
 

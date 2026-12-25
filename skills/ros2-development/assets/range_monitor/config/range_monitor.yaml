@@ -1,0 +1,4 @@
+/**:
+  ros__parameters:
+    min_range_m: 0.05
+    max_range_m: 30.0
