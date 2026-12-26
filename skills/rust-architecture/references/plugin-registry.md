@@ -1,14 +1,13 @@
 # Plugin Contracts and a Static Registry
 
 Rust trait objects have no stable ABI across separately compiled dylibs,
-so pluginlib-style runtime loading of Rust `.so` files is unsound. Arche
-uses **static registration**: implementations are ordinary crates, and the
-composition root (`arche-ros2`, `arche-cli`, ...) registers the ones it was
+so pluginlib-style runtime loading of Rust `.so` files is unsound. Use
+**static registration** instead: implementations are ordinary crates, and the
+composition root (`robot-ros2`, `robot-cli`, ...) registers the ones it was
 built with. Runtime-loaded third-party plugins need a separate C-ABI or
-process-isolated RPC design (implementation.md Step 15).
+process-isolated RPC design.
 
-The example below is a design sketch for Step 04, not existing code. Names
-are illustrative.
+The example below is a design sketch. Names are illustrative.
 
 ## Contract trait
 
@@ -53,7 +52,7 @@ pub enum PlanError {
 /// Object-safe, shareable across threads.
 pub trait MotionPlanner: Send + Sync {
     /// Stable id, kept equal to the pluginlib class name for config
-    /// compatibility, e.g. "arche_planner_ompl/OmplPlanner".
+    /// compatibility, e.g. "robot_planner_ompl/OmplPlanner".
     fn id(&self) -> &str;
     fn capabilities(&self) -> PlannerCapabilities;
     /// `request` carries seed, time budget and algorithm choice.
@@ -111,9 +110,9 @@ Composition root:
 
 ```rust
 let mut planners = PlannerRegistry::default();
-planners.register("arche_planner_trajopt/TrajOptPlanner", arche_planning::trajopt::factory)?;
+planners.register("robot_planner_trajopt/TrajOptPlanner", robot_planning::trajopt::factory)?;
 #[cfg(feature = "ompl")]
-planners.register("arche_planner_ompl/OmplPlanner", arche_ffi_ompl::factory)?;
+planners.register("robot_planner_ompl/OmplPlanner", robot_ffi_ompl::factory)?;
 ```
 
 Why not `inventory`/`linkme` auto-registration: it works through
@@ -130,7 +129,7 @@ implementation crate runs it against itself:
 ```rust
 #[test]
 fn trajopt_conforms() {
-    arche_plugin_api::conformance::planner::run_all(|| {
+    robot_plugin_api::conformance::planner::run_all(|| {
         Box::new(TrajOpt::new(&PlannerConfig::default()).unwrap())
     });
 }

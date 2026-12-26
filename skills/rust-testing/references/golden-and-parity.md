@@ -1,16 +1,8 @@
 # Golden Files and Parity Oracles
 
-## Where things live (Arche)
-
-| Item | Path |
-|---|---|
-| Input robots (URDF/SRDF from C++ tests) | `arche/docs/migration/fixtures/robots/`, provenance in `fixtures/manifest.json` |
-| Golden outputs (to be created by the C++ dump harness) | `arche/docs/migration/fixtures/golden/<area>/<case>.json` |
-| Loader | `arche_testkit::robot_fixture(name)`, `robot_fixture_names()` |
-
-The golden directory does not exist yet. It is created together with the
-approved test-only C++ dump harness (STATUS.md §6 item 4). Do not create
-golden files by hand or from the Rust implementation.
+Keep input fixtures and golden outputs in separate folders with a manifest that
+records where each file came from. Never write a golden by hand or from the
+implementation under test.
 
 ## Golden file format
 
@@ -18,16 +10,16 @@ One JSON document per case, with provenance first:
 
 ```json
 {
-  "schema": "arche.golden.v1",
+  "schema": "robot.golden.v1",
   "provenance": {
-    "generator": "arche_kinematics_pinocchio/test/dump_golden.cpp",
+    "generator": "robot_kinematics_pinocchio/test/dump_golden.cpp",
     "commit": "e0d0e86c936b431c69345617669ae9697c4b537a",
     "platform": "Ubuntu 26.04, ROS 2 Lyrical, GCC 15.2.0, Pinocchio 4.1.0",
-    "command": "colcon test --packages-select arche_kinematics_pinocchio --ctest-args -R dump",
+    "command": "colcon test --packages-select robot_kinematics_pinocchio --ctest-args -R dump",
     "date": "2026-11-02"
   },
   "input": {
-    "robot": "robots/arche_kinematics_pinocchio__test_fk__two_link.urdf",
+    "robot": "robots/robot_kinematics_pinocchio__test_fk__two_link.urdf",
     "robot_sha256": "<from manifest.json>",
     "base_type": "fixed",
     "q": [0.3, -0.7]
@@ -110,5 +102,5 @@ fn clik_success_rate_matches_cpp_threshold() {
 fn <area>_<case>_matches_cpp() { ... }
 ```
 
-`STATUS.md` evidence for a step lists these test names and the command that
-ran them.
+List these test names and the command that ran them as evidence in the pull
+request.

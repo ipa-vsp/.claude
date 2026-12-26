@@ -2,7 +2,7 @@
 name: rust-patterns
 description: Idiomatic Rust (2024 edition) for writing, reviewing, or refactoring Rust code - ownership and borrowing, typed error handling (thiserror/anyhow), traits and generics, concurrency, async (tokio), unsafe policy, clippy. Use when writing or reviewing any .rs file or Cargo.toml.
 metadata:
-  origin: local (ECC-style; ECC ships rust-reviewer / rust-build-resolver agents but no Rust skill)
+  origin: local
 ---
 
 # Rust Patterns (Agent Skill)
@@ -44,7 +44,9 @@ public APIs or forbid every justified invariant assertion.
 ### When NOT to Use
 
 - Writing or fixing tests only → `rust-testing`
-- C++ or Python code → `cpp-coding-standards` / `python-patterns`
+- Crate layout, public API and plugin design → `rust-architecture`
+- Calling C++ → `rust-ffi`
+- C++ or Python code → `cpp-development` / `python-development`
 
 ## Cross-Cutting Principles
 
@@ -81,7 +83,12 @@ cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets
 cargo doc --no-deps
+cargo deny check        # licences, advisories, bans (if the project has deny.toml)
 ```
+
+`rust-version` is the oldest toolchain you promise to support, not the one you
+have. Edition 2024 needs at least 1.85. In a workspace, put lints under
+`[workspace.lints]` and use `[lints] workspace = true` in each crate.
 
 ## Ownership & Borrowing
 
@@ -168,6 +175,8 @@ pub enum JointState { Idle, Moving { target: Radians }, Fault(String) }
 
 - Derive `Debug` on all public types; `Clone, Copy, PartialEq, Eq, Hash, Default` where meaningful.
 - Implement standard traits (`From`, `TryFrom`, `Display`, `FromStr`, `Iterator`) instead of ad-hoc methods.
+- Edition 2024: a returned `impl Trait` captures every lifetime in scope; use
+  `+ use<..>` to narrow it.
 - Prefer `impl Trait` in argument position for simple generics; `where` clauses for complex bounds.
 - Use `#[must_use]` on functions whose result must not be ignored.
 - Builders for structs with many optional fields; `#[non_exhaustive]` on public enums that may grow.
@@ -201,6 +210,11 @@ drop(tx); // signals shutdown
 
 ## Async (tokio)
 
+- `async fn` in traits works on stable, but such a trait is not `dyn`-compatible;
+  box the future (or use `async-trait`) when you need `dyn`. Async closures
+  (`async || {}`) are stable since 1.85.
+- Dropping a future cancels it at its last `.await`. Do not hold half-finished
+  state across an await inside `select!`.
 - One runtime per binary (`#[tokio::main]`); libraries stay runtime-agnostic where possible.
 - Never call blocking I/O in async code; use `tokio::task::spawn_blocking`.
 - Use `tokio::select!` with a cancellation token / `broadcast` for shutdown.

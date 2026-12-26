@@ -6,16 +6,15 @@ description: Reproducible benchmarking of motion planners, IK solvers and collis
 # Reproducible Robotics Planning Benchmarks
 
 How to produce planner, IK and collision numbers that someone else can
-rerun and get the same conclusions. Applies to quick PR measurements
-(cold/warm collision calls, Step 07), backend comparisons (Step 08), the
-benchmark suite (Step 14) and research evaluations (Steps 18–21).
+rerun and get the same conclusions. Applies to quick PR measurements, backend
+comparisons, full suites and research evaluations, in any language.
 
 ## When to Use
 
 - "Is the Rust port slower/faster than C++?"
 - Comparing planners, IK solvers or collision backends on the same problems
 - Adding `criterion` micro-benchmarks
-- Designing scenario files, metrics or report formats for `arche-benchmark`
+- Designing scenario files, metrics or report formats for a benchmark runner
 - Writing performance claims in docs, PR descriptions or papers
 
 ### When NOT to Use
@@ -30,7 +29,7 @@ benchmark suite (Step 14) and research evaluations (Steps 18–21).
 | | Micro-benchmark | Scenario benchmark |
 |---|---|---|
 | Question | how fast is one call (FK, distance query)? | how well does solver X solve problem set P? |
-| Tool | `criterion` in `crates/<c>/benches/` | `arche-benchmark` runner (Step 14) |
+| Tool | `criterion` (Rust), Google Benchmark (C++), `pytest-benchmark` (Python) | a scenario runner in the project |
 | Output | time distribution per call | per-trial records → aggregated report |
 | Inputs | fixed fixture robot + fixed configurations | scenario files (robot, scene, queries, constraints, budgets, seeds) |
 | Runs in CI | compile only (`cargo bench --no-run`); measured on demand | small smoke subset; full runs on a pinned machine |
@@ -98,11 +97,12 @@ Full definitions, formulas and units: [references/metrics.md](references/metrics
 ## Micro-Benchmark Pattern (criterion)
 
 ```rust
-// crates/arche-model/benches/fk.rs  (illustrative)
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+// crates/robot-model/benches/fk.rs  (illustrative)
+use criterion::{Criterion, criterion_group, criterion_main};
+use std::hint::black_box;
 
 fn fk_two_link(c: &mut Criterion) {
-    let model = load_fixture_model("arche_kinematics_pinocchio__test_fk__two_link.urdf");
+    let model = load_fixture_model("robot_kinematics_pinocchio__test_fk__two_link.urdf");
     let q = [0.3, -0.7];                       // fixed input, no RNG in the loop
     c.bench_function("fk/two_link/warm", |b| {
         b.iter(|| model.frame_pose(black_box(&q), "tool0"))
@@ -118,8 +118,7 @@ criterion_main!(benches);
 - Run with `cargo bench -p <crate> -- --save-baseline <name>`; compare
   with `--baseline`. Commit nothing from `target/criterion`; summarise in
   the PR with the machine metadata.
-- `criterion` is not a workspace dependency yet. Adding it goes through
-  `cargo deny check`, as a `[dev-dependencies]` entry only.
+- `criterion` is a `[dev-dependencies]` entry only.
 
 ## Scenario Benchmark Workflow
 
@@ -140,7 +139,7 @@ criterion_main!(benches);
   comparisons, or report that it was on.
 - Idle machine; no builds running; pin to cores (`taskset`) for
   single-threaded runs; note SMT.
-- Release profile (`--profile bench` in Arche: release + debug info), never debug builds.
+- Release profile (release + debug info), never debug builds.
 - Warm-up runs discarded and counted in metadata.
 
 ## DO / DON'T

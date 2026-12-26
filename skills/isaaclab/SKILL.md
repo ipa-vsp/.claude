@@ -1,6 +1,6 @@
 ---
 name: isaaclab
-description: Guide and catalog for NVIDIA Isaac Lab simulation and RL workflows. Routes to specialized sub-skills in ./skills/ for environment creation, sensors/actuators, physics backends (PhysX/Newton), RL training, and debugging.
+description: Routes NVIDIA Isaac Lab simulation and reinforcement learning work to the right sub-skill in ./skills/, covering environments, sensors, actuators, PhysX and Newton backends, training, debugging and migration. Use when the project imports isaaclab, or the user mentions Isaac Lab, Isaac Gym migration, or training a robot policy in simulation.
 ---
 
 # Isaac Lab Skill

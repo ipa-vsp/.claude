@@ -1,12 +1,33 @@
 ---
 name: pytorch-patterns
-description: PyTorch deep learning patterns and best practices for building robust, efficient, and reproducible training pipelines, model architectures, and data loading.
-origin: ECC
+description: Writes, reviews and debugs PyTorch training code, covering models, training and evaluation loops, data loading, mixed precision, torch.compile, memory use, checkpoints and reproducibility. Use when creating or changing PyTorch code, or when training is slow, runs out of memory, gives NaN or does not repeat.
+metadata:
+  origin: ECC
 ---
 
 # PyTorch Development Patterns
 
 Idiomatic PyTorch patterns and best practices for building robust, efficient, and reproducible deep learning applications.
+
+## Current API notes
+
+- `torch.cuda.amp.*` is deprecated: use `torch.amp.autocast("cuda", ...)` and
+  `torch.amp.GradScaler("cuda")`.
+- On GPUs that support it, prefer `dtype=torch.bfloat16`. It needs **no**
+  `GradScaler`; the scaler is only for `float16`.
+- Use `torch.inference_mode()` for evaluation. Use `no_grad()` only if the result
+  goes back into autograd later.
+- `torch.load` uses `weights_only=True` by default since 2.6. Do not switch it off for
+  a file that you did not create.
+- Call `torch.compile` after moving the model to the device, and compare speed after
+  the warm-up steps. Changing input shapes causes recompilation.
+- `total_loss += loss.item()` waits for the GPU each step. In a fast loop, add
+  `loss.detach()` and call `.item()` once at the end.
+- Full determinism also needs `torch.use_deterministic_algorithms(True)`, a seeded
+  `generator` and `worker_init_fn` in the `DataLoader`, and costs speed.
+
+For the crash table (shape, device, NaN, out of memory) see the `uab-ml-debugger`
+agent. General Python rules are in `python-development`.
 
 ## When to Activate
 
@@ -173,7 +194,7 @@ def train_one_epoch(
 
 ```python
 # Good: Proper evaluation
-@torch.no_grad()  # More efficient than wrapping in torch.no_grad() block
+@torch.inference_mode()
 def evaluate(
     model: nn.Module,
     dataloader: DataLoader,

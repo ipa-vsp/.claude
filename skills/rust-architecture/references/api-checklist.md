@@ -5,8 +5,8 @@ or implementation crate.
 
 ## Layering
 
-- [ ] Crate's new dependencies are allowed by `rust/tools/check_layering.py`
-      and `deny.toml` (run both)
+- [ ] Crate's new dependencies are allowed by the project's layering check
+      and `deny.toml`
 - [ ] No ROS 2, PyO3, `cxx` or vendor C++ type appears in a public signature
       of a non-adapter crate
 - [ ] No backend crate's math types leak through the domain API (convert at
@@ -38,24 +38,21 @@ or implementation crate.
 - [ ] Every public item has a doc comment with units and frames
 - [ ] Doc example compiles (doctest) for the main entry points
 - [ ] Differences from the C++ behaviour recorded as an ADR
-- [ ] `STATUS.md` updated with test evidence, not design claims
 
 ---
 
 ## ADR template
 
-Store as `src/arche/docs/migration/adr/NNNN-short-title.md`.
+Store where the project keeps ADRs, for example `docs/adr/NNNN-short-title.md`.
 
 ```markdown
 # NNNN — <decision in one line>
 
 * Status: proposed | accepted | superseded by NNNN
-* Step: <implementation.md step number>
 * Date: YYYY-MM-DD
 
 ## Context
-What C++ behaviour or constraint forces a decision (cite file:line or the
-INVENTORY / COMPATIBILITY_MATRIX row).
+What C++ behaviour or constraint forces a decision (cite file:line).
 
 ## Decision
 What the Rust API does. Be concrete (types, error variants, defaults).

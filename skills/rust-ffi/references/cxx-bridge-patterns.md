@@ -1,8 +1,8 @@
 # cxx Bridge Patterns
 
 Worked example: a forward-kinematics bridge to Pinocchio. This is an
-illustrative design for Step 05/06, not existing code. Paths are relative
-to `rust/crates/arche-ffi-pinocchio/`.
+illustrative design, not existing code. Paths are relative
+to `rust/crates/robot-ffi-pinocchio/`.
 
 ## 1. Shim header (`cpp/shim.hpp`) — no vendor types
 
@@ -11,7 +11,7 @@ to `rust/crates/arche-ffi-pinocchio/`.
 #include <memory>
 #include "rust/cxx.h"
 
-namespace arche_ffi {
+namespace robot_ffi {
 
 class KinModel;  // opaque: wraps pinocchio::Model + a pinocchio::Data
 
@@ -26,13 +26,13 @@ std::size_t nv(const KinModel& m);
 void frame_placement(KinModel& m, rust::Slice<const double> q, rust::Str frame,
                      rust::Slice<double> out);
 
-}  // namespace arche_ffi
+}  // namespace robot_ffi
 ```
 
 ## 2. Shim implementation (`cpp/shim.cpp`) — the only vendor include
 
 ```cpp
-#include "arche-ffi-pinocchio/cpp/shim.hpp"
+#include "robot-ffi-pinocchio/cpp/shim.hpp"
 
 #include <pinocchio/algorithm/frames.hpp>
 #include <pinocchio/algorithm/kinematics.hpp>
@@ -40,7 +40,7 @@ void frame_placement(KinModel& m, rust::Slice<const double> q, rust::Str frame,
 #include <stdexcept>
 #include <string>
 
-namespace arche_ffi {
+namespace robot_ffi {
 
 class KinModel {
  public:
@@ -75,7 +75,7 @@ void frame_placement(KinModel& m, rust::Slice<const double> q, rust::Str frame,
   Eigen::Map<Eigen::Matrix4d>(out.data()) = t;  // column-major copy into Rust memory
 }
 
-}  // namespace arche_ffi
+}  // namespace robot_ffi
 ```
 
 The C++ side rejects an unknown frame with an exception. The legacy plugin
@@ -87,10 +87,10 @@ carried over (`COMPATIBILITY_MATRIX.md` §2).
 ```rust
 #![allow(unsafe_code, reason = "cxx bridge to Pinocchio; see SAFETY comments")]
 
-#[cxx::bridge(namespace = "arche_ffi")]
+#[cxx::bridge(namespace = "robot_ffi")]
 mod ffi {
     unsafe extern "C++" {
-        include!("arche-ffi-pinocchio/cpp/shim.hpp");
+        include!("robot-ffi-pinocchio/cpp/shim.hpp");
 
         type KinModel;
 
@@ -165,14 +165,14 @@ Long-lived C++ objects that call back into Rust (OMPL's
 `StateValidityChecker`) are the riskiest pattern:
 
 ```rust
-#[cxx::bridge(namespace = "arche_ffi")]
+#[cxx::bridge(namespace = "robot_ffi")]
 mod ffi {
     extern "Rust" {
         type ValidityCtx;
         fn is_valid(ctx: &ValidityCtx, q: &[f64]) -> bool;   // must not panic
     }
     unsafe extern "C++" {
-        include!("arche-ffi-ompl/cpp/shim.hpp");
+        include!("robot-ffi-ompl/cpp/shim.hpp");
         type Planner;
         fn solve(p: Pin<&mut Planner>, ctx: &ValidityCtx, budget_s: f64) -> Result<Vec<f64>>;
     }
@@ -187,7 +187,7 @@ mod ffi {
 - If the C++ side calls back from several threads, `ValidityCtx` must be
   `Sync`; check this with a test that runs the planner's multithreaded mode.
 
-## 5. Matrix transfer helpers (`arche-ffi-common`)
+## 5. Matrix transfer helpers (`robot-ffi-common`)
 
 ```rust
 /// Column-major view of a dense matrix for passing to C++.

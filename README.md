@@ -1,66 +1,78 @@
-# `.claude/` — Skills, Agents & Rules
+# Skills, agents and rules for software development
 
-Claude Code configuration for this ROS 2 / Rust robotics workspace, built on
-Clean Architecture.
+A `.claude/` folder for Claude Code and other coding agents. It works for any project: C++, Python,
+Rust, ROS 2 and robotics, machine learning, and more. Each skill loads only when the task needs it.
 
-```
-.claude/
-├── CLAUDE.md        # Auto-loaded orientation note (read every session)
-├── README.md        # This file — how to use what's in here
-├── rules/           # Auto-loaded constraints (layer rules, conventions)
-├── skills/          # On-demand playbooks, invoked by name (+ plugin-skills-setup for plugins)
-├── agents/          # Sub-agents, opt-in via `uab` / `uat`
-├── commands/        # Slash commands (reference cards)
-├── scripts/         # link-agents.sh — expose this config to other coding agents
-└── settings.json    # Permissions, hooks, default mode
+```text
+CLAUDE.md     Short router, read in every session
+rules/        Constraints: one general file always, two only for matching files
+skills/       28 skills, loaded on demand
+agents/       9 sub-agents, off until a message says uab or uat
+commands/     /ros2 reference card
+docs/         Prompt templates
+scripts/      link-agents.sh, check_collection.py
 ```
 
-Four things behave differently, and it's worth keeping them straight:
+| Thing | Loaded | How you trigger it |
+|---|---|---|
+| `rules/development.md` | Every session | Always on |
+| `rules/testing.md`, `rules/ros2.md` | When a matching file is opened | Automatic |
+| Skills | On demand | Describe the task, or type `/<skill-name>` |
+| `robotics-mentor` | Manual only | Type `/robotics-mentor` |
+| Agents | Never by default | Write `uab` or `uat` in the message |
 
-| Thing | Loaded | You trigger it by |
-| ----- | ------ | ----------------- |
-| **Rules** | Automatically, every session | Nothing — always in effect |
-| **Skills** | On demand | `/skill_name`, or just describing the task |
-| **`robotics-mentor`** | Manual only | Typing `/robotics-mentor` — nothing else activates it |
-| **Agents** | Never by default | Putting `uab` or `uat` in your message |
-
-Starting a task? Copy one of the [prompt templates](#prompt-templates) (feature, debug,
-test, docs, research, PR, writing, orchestration, experiment).
-
----
+Copy a starting prompt from [docs/prompt-templates.md](docs/prompt-templates.md).
 
 ## Skills
 
-A skill is a playbook Claude reads before doing the work — templates,
-patterns, and the project's preferred way to solve one class of problem.
-Each lives in `skills/<name>/SKILL.md`.
+### General development
 
-### Invoking a skill
+| Skill | Use it for |
+|---|---|
+| `clean-architecture` | Where code belongs, layers and ports, in any language; when **not** to add a layer |
+| `debugging` | From symptom to proven cause to regression test, in any system |
+| `code-simplify` | Tidy a working diff in agents without a built-in `/simplify` |
 
-**Explicitly** — type the slash command:
+### Languages and frameworks
 
-```
-/ros2-node-creation
-/ros2-lifecycle    add a managed node for the gripper bridge
-/python-testing
-```
+| Skill | Use it for |
+|---|---|
+| `python-development` | Python code, pytest, uv, ruff, type checking |
+| `cpp-development` | C++17 to C++23, CMake, GoogleTest, sanitizers, real-time code |
+| `rust-patterns` | Everyday Rust: ownership, errors, traits, async |
+| `rust-architecture` | Crate layout, public API, plugins |
+| `rust-ffi` | Rust with C++ through `cxx` |
+| `rust-testing` | Rust tests, numerical tolerances, parity with C++ |
+| `pytorch-patterns` | Models, training loops, data loading |
 
-**Implicitly** — just describe the task. Claude matches it to a skill:
+### Robotics
 
-```
-Write a lifecycle node that owns the RC8 TCP connection
-    → loads ros2-lifecycle + ros2-node-creation
+| Skill | Use it for |
+|---|---|
+| `ros2-development` | Nodes, QoS, services, actions, launch, TF2, bags, diagnostics; Lyrical, with notes for Jazzy and Humble |
+| `ros2-control` | Hardware interfaces and controllers, migration to Lyrical |
+| `ros2-testing` | Unit, node and launch tests |
+| `isaaclab` | Isaac Lab environments and RL training; routes to its own sub-skills |
+| `robotics-planning-benchmark` | Fair, repeatable planner, IK and collision benchmarks |
+| `robotics-mentor` | Learning mode, see below |
 
-The joint_states publisher drops messages under load
-    → loads ros2-messaging
-```
+### Knowledge, writing and tools
 
-**By path** — when you want a specific one and nothing else:
+| Skill | Use it for |
+|---|---|
+| `rea-wiki-vault` | Query the knowledge vault before a task, record the result after it |
+| `graphify` | Knowledge graph of code and documents |
+| `doc-coauthoring` | Decision documents, RFCs, SOPs, reports |
+| `humanizer` | Make prose sound less machine-written |
+| `ste` | Simplified Technical English, only with `/ste` |
+| `linkedin-post`, `cv-toolkit` | Posts; CV review |
+| `excalidraw-diagram`, `paper2video` | Diagrams; a video from a paper |
+| `prompt-master`, `handoff` | Structure a long request; continue in a new session |
+| `plugin-skills-setup` | Install or check ponytail and caveman |
 
-```
-Follow .claude/skills/ros2-control/SKILL.md and add a velocity
-hardware interface for the Cobotta.
-```
+### Slash command
+
+`/ros2` shows a reference card for `colcon`, `ros2` and `rqt`.
 
 ### Learning mode — `/robotics-mentor`
 
@@ -106,79 +118,12 @@ the skill carries question banks and the common misconceptions per domain.
 | **Stuck ≠ exit** | "I don't get it" is struggle, not a request to leave. Claude makes the step *smaller* — shrinks the question, suggests an experiment, or gives the category of the answer — rather than folding. |
 | **Auto-exit** | Claude breaks character by itself, and says so, for anything touching real hardware or safety (stated plainly and immediately — never Socratic about physical risk), pure lookups, or visible frustration. |
 
-### ROS 2 core skills
-
-| Skill | Use it when |
-| ----- | ----------- |
-| `ros2-node-creation` | New node (Py/C++) — `BaseNode`, dependency injection, QoS wiring |
-| `ros2-lifecycle` | Anything owning a resource: sensor, actuator, hardware bridge |
-| `ros2-messaging` | Pub/sub design, thread-safe buffers, message synchronisation |
-| `ros2-service-action` | Service/action servers & clients backed by use cases |
-| `ros2-launch-config` | Modular launch files, composition, parameter plumbing |
-| `ros2-transforms` | TF2 broadcast/lookup without leaking `geometry_msgs` into domain |
-| `ros2-diagnostics` | `diagnostic_updater`, frequency & liveliness monitoring |
-| `ros2-bag` | Programmatic rosbag2 record / replay |
-| `ros2-testing` | Unit (domain) / integration (node) / E2E (launch) test layout |
-| `ros2-control` | Hardware interfaces, custom controllers, controller manager, URDF |
-
-### Rust (added for the Arche Rust migration)
-
-| Skill | Use for | References |
-|---|---|---|
-| `rust-architecture` | crate layering, public API design, typed errors, plugin traits, static registry | `api-checklist.md` (incl. ADR template), `plugin-registry.md` |
-| `rust-patterns` | idiomatic Rust 2024: ownership, typed errors (`thiserror`/`anyhow`), traits, async, clippy-clean | — |
-| `rust-ffi` | `cxx` bridges to C++ libraries (Pinocchio, coal, OMPL), `build.rs`, `unsafe` policy, sanitizers | `cxx-bridge-patterns.md`, `build-and-sanitizers.md` |
-| `rust-testing` | float tolerances, SE(3)/Lie-group checks, FD Jacobians, property tests, golden/parity and statistical oracles | `numerical-oracles.md`, `golden-and-parity.md` |
-| `robotics-planning-benchmark` | reproducible planner / IK / collision benchmarks, metrics, reports | `metrics.md`, `report-template.md` |
-
-### Language & framework skills
-
-| Skill | Use it when |
-| ----- | ----------- |
-| `python-patterns` | Writing/refactoring Python — idioms, PEP 8, type hints |
-| `python-testing` | pytest, TDD, fixtures, mocking, parametrisation, coverage |
-| `cpp-coding-standards` | Writing/reviewing C++ against the C++ Core Guidelines |
-| `cpp-testing` | GoogleTest/CTest authoring, flaky-test diagnosis, sanitizers |
-| `pytorch-patterns` | Training pipelines, model architectures, data loading |
-| `ai-first-engineering` | Process/operating-model questions for AI-heavy teams |
-| `content-engine` | Non-ROS: platform-native written content |
-
-### Writing, review & handoff skills
-
-Third-party imports (2026-10-25). Details and caveats are in `CLAUDE.md`.
-
-| Skill | Use it when |
-| ----- | ----------- |
-| `write-paper` | Turning finished results into a manuscript draft |
-| `paper-narrative` | Judging the story of a paper's figure deck (editorial criteria only; host workflow unavailable) |
-| `doc-coauthoring` | Writing a decision doc, RFC, PRD, SOP, post-mortem or report; export to `.docx` |
-| `code-review-guide` | Writing or answering human review comments (the built-in `/code-review` finds bugs) |
-| `handoff` | Ending a long thread; resuming in a new chat |
-| `prompt-master` | A long, tangled request needs structuring before work starts |
-| `humanizer` / `humanize` | Prose sounds machine-written (`humanizer` preferred) |
-| `ste` | `/ste` — Simplified Technical English for procedures and warnings |
-| `image-to-video` | Pruna AI video generation (needs paid API + uninstalled companion skills) |
-| `brainstorming` | A feature/system idea is still fuzzy; agree a spec before building |
-| `defuddle` | Pull a web page as clean Markdown (CLI not installed yet) |
-| `linkedin-post` | Draft, reformat or score a LinkedIn post (e.g. promoting a newsletter issue) |
-| `cv-toolkit` | Review / tailor a CV against a job description |
-
-### Tooling, memory & simulation skills
-
-| Skill | Use it when |
-| ----- | ----------- |
-| `rea-wiki-vault` | **Start and end of every task** (see [Prompt templates](#prompt-templates)): `query` what the vault already knows, then record the result as a note / ADR / TEST / RUN / runbook. `--help` lists every route |
-| `graphify` | Build or query a knowledge graph of code/docs (`/graphify`); its edges are leads, not proof |
-| `harness2-setup` | Set up Harness² for a project (init, guardrails, doctor, dry-run; never a real run) |
-| `isaaclab` | Isaac Lab environments, RL training, sim-to-sim; routes to its sub-skills |
-| `plugin-skills-setup` | Install / check ponytail, caveman and simplify on Claude Code, Codex, agy and Copilot |
-| `code-simplify` | `/simplify` for agents that don't have it built in (Codex, agy, Copilot) |
-
 ### Plugin skills (per machine, every agent)
 
 Installed at user scope through each agent's own plugin manager, not stored in this repo.
 One script covers **Claude Code, Codex, Antigravity CLI (`agy`) and GitHub Copilot CLI**;
-agents not on PATH are skipped. ponytail and caveman are **off until asked** everywhere.
+agents not on PATH are skipped. ponytail and caveman are **off until asked**
+in the main session; the sub-agents have their own short version built in.
 
 ```bash
 SP=.claude/skills/plugin-skills-setup/scripts/setup_plugins.sh
@@ -201,599 +146,83 @@ Repo skills (`skills/`) reach the same agents through workspace links, not this 
 `.claude/scripts/link-agents.sh codex agy copilot` from the workspace root (see
 [Other coding agents](#other-coding-agents-codex-antigravity-)).
 
-### Slash commands
-
-`commands/ros2.md` → `/ros2` — reference card for `colcon`, `ros2`, `rqt`,
-and the usual build/test/introspection one-liners.
-
----
-
 ## Agents
 
-Sub-agents run in their own context with their own tool set (all on Opus)
-and report back a summary. They are **off by default** — Claude works
-inline unless you opt in.
+Agents run in their own context and return a report. They are off by default. The trigger counts for
+one message only; "skip the agents" switches them off.
 
-### Opting in
+```text
+uab  add retry with backoff to the upload client
+     -> uab-architect -> code -> uab-test-writer -> uab-reviewer
 
-Include a trigger word anywhere in your message:
-
-* **`uab`** — *Use Agents for Building.* Activates the build/review agents.
-* **`uat`** — *Use Agents for Testing.* Activates the run/test loop.
-
-The opt-in applies to **that message only**. Repeat it to keep the
-workflow going. A message may contain both. To suppress it, say
-"skip the agents" or "no review".
-
-```
-uab  add an action server for MoveToJointGoal
-     → clean-arch-architect first, then code-reviewer + cpp-reviewer after the edits
-
-uat  ros2 launch denso_bringup robot.launch.py
-     → uat-runner → uat-injector → uat-diagnoser → uat-fixer → re-run
+uat  run ./server --port 8080 and check that POST /items returns 201
+     -> uat-operator -> (if wrong) uat-diagnoser -> uat-fixer -> uat-operator
 ```
 
-### `uab` — build & review
-
-| Agent | Fires when | Timing |
-| ----- | ---------- | ------ |
-| `clean-arch-architect` | New node/use case/port; topic vs service vs action; compose vs split | **Before** writing code |
-| `code-reviewer` | Any source file edited | After the edit |
-| `cpp-reviewer` | Any `.cpp/.hpp/.cc/.h` edited (in addition to `code-reviewer`) | After the edit |
-| `python-reviewer` | Any `.py` edited (in addition to `code-reviewer`) | After the edit |
-| `ros2-style-reviewer` | About to open a ROS 2 / Nav2 PR | **Before** the PR |
-| `cpp-build-resolver` | C++ / CMake / linker build failure | On failure |
-| `pytorch-build-resolver` | PyTorch train or inference crash | On failure |
-| `ros2-runtime-diagnoser` | You paste a log, stack trace, or `~/.ros/log` dump | On report |
-
-Conventions:
-
-* **Reviews are batched** — once per completed set of edits, not per `Edit` call.
-* **Trivial edits skip review** — docs, comments, whitespace.
-* **One architect pass per feature**, not per file.
-
-There is no Rust-specific reviewer agent yet. Under `uab`, Rust changes go
-to `code-reviewer` with the `rust-architecture` / `rust-testing` skills as
-the checklist.
-
-### `uat` — run & test loop
-
-Driven by the main session, which passes each report to the next agent
-and re-runs the runner after a fix.
-
-| Step | Agent | What it does |
-| ---- | ----- | ------------ |
-| 1 | `uat-runner` | Sources the workspace, starts the command under test, reports the node/topic surface and log path |
-| 2 | `uat-injector` | Sends the goal(s) — `topic pub`, `service call`, `action send_goal`, param set |
-| 3 | `uat-diagnoser` | Read-only: watches topics/hz, lifecycle state, TF, logs; isolates root cause and names the fix skill |
-| 4 | `uat-fixer` | Applies the minimal, layer-respecting fix; verifies it builds |
-| 5 | `uat-runner` | Re-run to confirm |
-
-Conventions:
-
-* **Runner and injector ask** when the command or goal payload is missing —
-  they never guess a package, executable, or message type.
-* **Agents don't nest.** `uat-fixer` *names* an escalation target (e.g.
-  `cpp-build-resolver`, `clean-arch-architect`); the main session spawns it,
-  then resumes the loop.
-* **Stop on PASS.** If `uat-diagnoser` reports PASS, the loop ends — the
-  fixer does not run.
-
----
-
-## Prompt templates
-
-Copy a block, fill the `<…>` fields, delete lines you don't need, and paste it as your
-message. Every template has the same frame:
-
-1. **Memory first and last.** Open with `rea-wiki-vault query` (what do we already know?) and
-   close by recording the result in the vault (note, ADR, TEST, RUN, runbook). The vault keeps
-   its own rules: SEEN / INFERRED / UNKNOWN, `repo@commit:path:line` citations, no secrets.
-2. **Target → References → Skills → To-dos → Outcome.** *Outcome* is optional: keep it only
-   when "done" isn't obvious from the to-dos.
-3. **Mode and agents are explicit.** Say whether caveman / ponytail are on, and (in Claude
-   Code) whether `uab` / `uat` sub-agents should run.
-
-### Invocation per agent
-
-The templates use Claude Code syntax. In another agent, swap the prefix:
-
-| | Claude Code | Codex | agy | Copilot CLI |
-|---|---|---|---|---|
-| Repo skill | `/rea-wiki-vault` | `$rea-wiki-vault` | `/rea-wiki-vault` | `/rea-wiki-vault` |
-| Plugin skill | `/caveman`, `/ponytail` | `$caveman`, `$ponytail` | `/caveman`, `/ponytail` | `/caveman`, `/ponytail:ponytail` |
-| Simplify | `/simplify` | `$code-simplify` | `/code-simplify` | `/code-simplify` |
-| Sub-agents | `uab` / `uat` in the message | — (use orchestration) | — | — |
-| Model + effort | `claude --model opus --effort high` | `codex -m <model> -c model_reasoning_effort=high` | `agy --model <model> --effort high` | `copilot --model <model\|auto> --reasoning-effort high` |
-| Vault access | `claude --add-dir ~/rea-wiki-vault` | `codex --sandbox workspace-write --add-dir ~/rea-wiki-vault` | `/add-dir ~/rea-wiki-vault` in the TUI | `copilot --add-dir ~/rea-wiki-vault` |
-
-### When to turn on caveman / ponytail
-
-| Situation | caveman | ponytail |
-|---|---|---|
-| Quick code / fix / test loop, context already known | **on** | `lite` or `full` |
-| New feature where the agent tends to over-build | optional | **`full`** |
-| Debugging (logs, hypotheses) | **on** | off |
-| Design, ADR, docs, newsletter, explanations, reviewer reports | **off** | off |
-| Safety-critical / hardware / lifecycle & QoS boilerplate | off | **off** (rules win over "less code") |
-
-### Model and effort by role
-
-Effort levels: `low < medium < high < xhigh < max`. Use `max` only when you mean to pay for it.
-Claude aliases: `fable`, `opus`, `sonnet`, `haiku`. Codex default here: `gpt-6.2-sol`, effort `medium`.
-
-| Role | Model tier | Effort | Typical work |
+| Agent | Job | Edits files | Model |
 |---|---|---|---|
-| Coordinator / architect | top (`fable` / `opus`) | `high`–`xhigh` | Split work, design, decide, merge |
-| Implementer | `opus` / `sonnet` (or Codex default) | `medium`–`high` | Feature code + tests |
-| Mechanical editor | `sonnet` / `haiku` | `low` | Renames, formatting, 1–2 file edits |
-| Locator / reader | `haiku` / `sonnet` | `low` | Find files, map a directory, summarise |
-| Reviewer | `opus` | `high` | Bugs, Clean Architecture, ROS 2 rules |
-| Hard debugging | `fable` / `opus` | `xhigh` | Intermittent, concurrency, timing faults |
-| Writer | `opus` / `sonnet` | `medium` | Docs, newsletter, posts |
-
----
-
-#### T0 — Universal skeleton (any task)
-
-```markdown
-# TARGET: <one line: what I want, in plain words>
-
-Host: <claude | codex | agy | copilot>    Model/effort: <opus / high>
-Mode: caveman <on|off> · ponytail <off|lite|full>    Agents: <uab | uat | none>
-
-## 0. Memory (start)
-/rea-wiki-vault query "<target>: what do we already know, what was tried, what failed?"
-
-## 1. References
-- Workspace / package: <path>
-- Files to read first: <path>, <path:line>
-- Vault notes: <wiki/concepts/...>, <targets/<id>.md>
-- Links / docs / papers: <url or file>
-- Attachments / data: <folder path>
-
-## 2. Skills to use
-- <skill> : <why>
-- <skill> : <why>
-
-## 3. To-dos
-- [ ] <step>
-- [ ] <step>
-- [ ] <step>
-
-## 4. Outcome (only if needed)
-- Deliverable: <file / PR / note / answer>
-- Done when: <command that passes / check that holds>
-
-## 5. Constraints
-- Don't: <touch X, commit, push, run on hardware, install Y>
-
-## 6. Memory (end)
-/rea-wiki-vault <adr|test|debug|runbook|experiment|ingest> "<title>": record what changed and the evidence.
-```
-
-#### T1 — Develop a feature (write code)
-
-```markdown
-# TARGET: Add <feature> to <package>
-
-Host: claude    Model/effort: opus / high
-Mode: caveman off · ponytail full    Agents: uab   (architect before, reviewers after)
-
-## 0. Memory
-/rea-wiki-vault query "<package> architecture, existing ports/use cases for <feature>"
-/rea-wiki-vault graph <target>   (only if the code map is stale)
-
-## 1. References
-- Package: <src/<pkg>>
-- Related code: <path:line>
-- Interface / spec: <msg/srv/action file, datasheet, issue URL>
-- Vault notes: <wiki/features/...>
-
-## 2. Skills
-- ros2-node-creation / ros2-lifecycle : node shape, lifecycle for resource owners
-- ros2-messaging | ros2-service-action : topic vs service vs action
-- python-patterns | cpp-coding-standards | rust-patterns : language idioms
-- ros2-testing / python-testing / cpp-testing / rust-testing : tests with the change
-- brainstorming : only if the design is still fuzzy
-
-## 3. To-dos
-- [ ] Design: domain entity/use case, port, adapter; QoS and topic names (clean-arch-architect)
-- [ ] Implement domain + use case (no rclpy/rclcpp/*_msgs in domain)
-- [ ] Implement node / adapter; declare_parameter for every parameter
-- [ ] Unit tests (domain) + integration test (node)
-- [ ] colcon build --symlink-install --packages-select <pkg> && colcon test --packages-select <pkg>
-- [ ] /simplify the diff, then review (uab reviewers)
-
-## 4. Outcome
-- Done when: build + tests pass; reviewers' blocking findings fixed
-
-## 5. Constraints
-- Don't commit/push; don't edit <other packages>
-
-## 6. Memory
-/rea-wiki-vault adr "<feature> design"   and/or   /rea-wiki-vault trace "<feature flow>"
-```
-
-#### T2 — Debug / fix a bug
-
-```markdown
-# TARGET: Fix <symptom> in <component>
-
-Host: claude    Model/effort: opus / xhigh
-Mode: caveman on · ponytail off    Agents: uab (ros2-runtime-diagnoser for pasted logs)
-
-## 0. Memory
-/rea-wiki-vault query "<symptom> <component>: known bugs, past fixes"
-/rea-wiki-vault debug "<symptom>"   (opens the BUG note + hypotheses)
-
-## 1. References
-- Repro command: <ros2 launch ... / pytest ... / cargo test ...>
-- Log / trace / bag: <~/.ros/log/... | path/to/bag>
-- Suspect code: <path:line>
-- Environment: <ROS distro, commit, robot/sim>
-
-## 2. Skills
-- caveman:investigate-first : rank hypotheses before editing
-- ros2-diagnostics | ros2-transforms | ros2-messaging : by symptom
-- caveman:surgical-patch : fix at the narrowest layer
-
-## 3. To-dos
-- [ ] Reproduce; record the exact command and output
-- [ ] Rank hypotheses; test each with one cheap experiment
-- [ ] Write a failing test that shows the bug
-- [ ] Minimal fix; test passes; nearby tests still pass
-
-## 4. Outcome
-- Done when: <repro command> no longer shows <symptom>; regression test added
-
-## 5. Constraints
-- Sim / bag / vcan only. Ask before any hardware command.
-
-## 6. Memory
-/rea-wiki-vault debug "<symptom>": root cause (SEEN), fix commit, test name
-```
-
-#### T3 — Test (write tests, or run & verify the live system)
-
-```markdown
-# TARGET: <Write tests for <module>> | <Verify <behaviour> on the running system>
-
-Host: claude    Model/effort: sonnet / medium
-Mode: caveman on · ponytail lite    Agents: uat   (runner → injector → diagnoser → fixer)
-
-## 0. Memory
-/rea-wiki-vault query "<module>: existing tests, known flaky tests, test ladder"
-
-## 1. References
-- Code under test: <path>
-- Run command (uat): <ros2 launch <pkg> <file>.launch.py ...>
-- Goal(s) to inject (uat): <ros2 action send_goal ... | topic pub ...>
-- Expected behaviour / spec: <link or note>
-
-## 2. Skills
-- ros2-testing : unit / integration / launch layout
-- python-testing | cpp-testing | rust-testing : framework specifics
-- caveman:verify-and-stop : prove acceptance, no scope creep
-
-## 3. To-dos
-- [ ] List cases: nominal, edge, error contract
-- [ ] Write tests (no sleep(N): futures / ReadyToTest)
-- [ ] colcon test --packages-select <pkg> && colcon test-result --all
-- [ ] (uat) run → inject → diagnose; stop on PASS
-
-## 4. Outcome
-- Done when: all listed cases pass; "not run" is reported as not run
-
-## 6. Memory
-/rea-wiki-vault test "<scenario>": commands, results, coverage gaps
-```
-
-#### T4 — Documentation (README, ADR, runbook, design doc)
-
-```markdown
-# TARGET: Write <doc type> for <subject>
-
-Host: claude    Model/effort: opus / medium
-Mode: caveman OFF · ponytail off    Agents: none
-
-## 0. Memory
-/rea-wiki-vault query "<subject>: existing notes, decisions, runbooks"
-
-## 1. References
-- Source of truth: <code path, config, commands>
-- Existing docs to update (not duplicate): <path>
-- Audience: <new team member | reviewer | operator>
-
-## 2. Skills
-- doc-coauthoring : blueprint (ADR, RFC, SOP, post-mortem ...) + cold-reader test
-- ste : only for safety procedures / runbooks (/ste)
-- humanizer : final pass on prose (never on commands or quoted values)
-
-## 3. To-dos
-- [ ] Outline first; agree it before writing
-- [ ] Write section by section; every command copy-pasteable and checked
-- [ ] Cold-reader check: can <audience> follow it without asking?
-
-## 4. Outcome (only if needed)
-- Deliverable: <path/to/doc.md> (+ .docx export if asked)
-
-## 6. Memory
-/rea-wiki-vault <adr|runbook> "<title>"   (link the doc; don't copy it into the vault)
-```
-
-#### T5 — Research / ingest (paper, website, repo, datasheet)
-
-```markdown
-# TARGET: Understand <topic> and decide <question>
-
-Host: claude    Model/effort: opus / high
-Mode: caveman off · ponytail off    Agents: none (or T8 to fan out)
-
-## 0. Memory
-/rea-wiki-vault query "<topic>"
-/rea-wiki-vault ingest <url | file>   (one per source; keeps the immutable copy + hash)
-
-## 1. References
-- Sources: <url>, <pdf path>, <repo@commit>
-- Related vault concepts: <wiki/concepts/...>
-
-## 2. Skills
-- defuddle (or WebFetch) : page → clean Markdown
-- graphify : map an unfamiliar codebase
-- anthropic-skills:deep-research : multi-source comparison
-
-## 3. To-dos
-- [ ] Ingest each source; note claims with page/section
-- [ ] Compare options in a table: <criteria>
-- [ ] Recommend one, with what would change the answer
-
-## 4. Outcome
-- Deliverable: wiki/analyses/<question>.md with a clear recommendation
-
-## 6. Memory
-/rea-wiki-vault query is now answerable; update the concept hub
-```
-
-#### T6 — Review, simplify & prepare a PR
-
-```markdown
-# TARGET: Get <branch / PR #> ready to merge
-
-Host: claude    Model/effort: opus / high
-Mode: caveman off · ponytail off    Agents: uab   (ros2-style-reviewer before the PR)
-
-## 0. Memory
-/rea-wiki-vault query "<feature>: related ADRs and tests"
-
-## 1. References
-- Branch / PR: <name or #>
-- Base: <main>
-- Linked issue / spec: <url>
-
-## 2. Skills
-- /code-review : bugs first
-- /simplify (Claude) | code-simplify (others) : tidy after bugs are fixed
-- ponytail:ponytail-review : over-engineering check (optional)
-- code-review-guide : wording of review comments / replies
-- caveman:caveman-commit : commit message
-
-## 3. To-dos
-- [ ] /code-review → fix blocking findings
-- [ ] /simplify → re-run build + tests
-- [ ] ros2-style-reviewer punch list → fix
-- [ ] PR description: what, why, how tested
-
-## 4. Outcome
-- Done when: review clean, tests green; I open/merge the PR myself
-
-## 6. Memory
-/rea-wiki-vault adr | test : link the PR and final test results
-```
-
-#### T7 — Writing (newsletter issue, LinkedIn post, paper)
-
-```markdown
-# TARGET: Write <newsletter section | LinkedIn post | paper section> about <topic>
-
-Host: claude    Model/effort: opus / medium
-Mode: caveman OFF · ponytail off    Agents: none
-
-## 0. Memory
-/rea-wiki-vault query "<topic>: facts, numbers, sources we already verified"
-
-## 1. References
-- Source material: <folder: ./2026-11-05/>, <notes>, <transcript>
-- Past issues for tone: <path>
-- Images / slides: <Folie2.PNG>, <Slide1.JPG>
-- Links to cite: <url>
-
-## 2. Skills
-- linkedin-post : posts, pinned/first comment, score
-- write-paper | paper-narrative : manuscripts and figure story
-- doc-coauthoring : longer newsletter pieces
-- humanizer : final pass (facts, names, numbers untouched)
-
-## 3. To-dos
-- [ ] Outline / hook options (2–3), pick one
-- [ ] Draft; every claim traceable to a source
-- [ ] Score / cold read; trim
-
-## 4. Outcome (only if needed)
-- Length: <~N words>; audience: <ROS-Industrial community>; CTA: <link>
-
-## 6. Memory
-/rea-wiki-vault ingest <final text or link> (only if it should be findable later)
-```
-
-#### T8 — Orchestration: fan out to child agents
-
-Uses the `orchestration` skill (Orca workers in their own worktrees). The main session is
-the coordinator: it splits the work, dispatches, waits, reviews and merges.
-
-```markdown
-# TARGET: <overall goal>
-/orchestration
-
-Coordinator: claude · model fable/opus · effort high
-Mode: caveman on for workers · off for the final report
-
-## 0. Memory (coordinator only)
-/rea-wiki-vault query "<goal>"   → pass the relevant notes to each worker
-
-## 1. Shared references
-- Repo: <path>   Base branch: <main>
-- Spec / issue: <url>
-- Rules every worker follows: .claude/rules/, AGENTS.md
-
-## 2. Child agents
-| # | Worker | Agent | Model | Effort | Worktree / branch | Task | Skills | Returns |
-|---|--------|-------|-------|--------|-------------------|------|--------|---------|
-| 1 | design | claude | opus | high | — (read-only) | Ports + message types | ros2-messaging, rust-architecture | design note |
-| 2 | impl-a | codex | <codex default> | medium | wt/<feat>-a | <module A> + tests | $python-patterns, $python-testing | diff + test log |
-| 3 | impl-b | claude | sonnet | medium | wt/<feat>-b | <module B> + tests | cpp-coding-standards, cpp-testing | diff + test log |
-| 4 | docs | agy | <model> | low | wt/<feat>-docs | README + runbook | doc-coauthoring | doc diff |
-| 5 | review | copilot | <model or auto> | high | — (read-only) | Review 2+3 | /code-simplify, code-review-guide | findings |
-
-## 3. Order / dependencies
-- 1 → (2 ∥ 3 ∥ 4) → 5 → coordinator merges
-
-## 4. Gates (ask me before)
-- Merging into <base>; anything touching hardware; installing packages
-
-## 5. Outcome
-- One merged branch, all tests green, one summary with each worker's result
-
-## 6. Memory (coordinator)
-/rea-wiki-vault adr "<goal>" + test note with the final commands and results
-```
-
-#### T9 — Experiment / RL training run
-
-```markdown
-# TARGET: Train / evaluate <policy> on <task> to answer <question>
-
-Host: claude    Model/effort: opus / high
-Mode: caveman on · ponytail lite    Agents: uab (pytorch-build-resolver on crash)
-
-## 0. Memory
-/rea-wiki-vault query "<task>: previous runs, seeds, baselines, failures"
-
-## 1. References
-- Env / task: <Isaac-...> (suffixless task name)
-- Config: <path/to/cfg.py>
-- Baseline run: <wiki/runs/...>
-- Hardware budget: <GPU, hours>
-
-## 2. Skills
-- isaaclab (→ create-environments | train-rl-agents | debug-rl-training)
-- pytorch-patterns
-- robotics-planning-benchmark : if comparing planners / IK
-
-## 3. To-dos
-- [ ] Smoke test (few iterations, 1 env) before the real run
-- [ ] Ask me before the long run (cost)
-- [ ] Evaluate on held-out seeds; compare to baseline
-
-## 4. Outcome
-- Metric: <success rate / return> vs baseline <x>, seeds <list>
-
-## 6. Memory
-/rea-wiki-vault experiment "<run name>": seeds, versions, metrics, checkpoint path (not the file)
-```
-
----
-
-## Rules (always on)
-
-No invocation needed; these constrain every response.
-
-| File | Constrains |
-| ---- | ---------- |
-| `ros2_general.md` | Package naming, file layout, launch, params |
-| `ros2_nodes.md` | Node design — lifecycle, callback groups, parameters |
-| `ros2_communication.md` | Topic naming, QoS profiles, custom interfaces |
-| `testing.md` | Unit / integration / launch coverage requirements |
-| `robot_specific.md` | Robot-level overrides — **replace per project** |
-| `colcon_build.md` | Workspace build standards and execution directory constraints |
-
-Clean Architecture layering also applies to Rust crates; the crate-level
-mapping is in `skills/rust-architecture/SKILL.md`.
-
-The non-negotiables they encode:
-
-* Domain code never imports `rclpy`, `rclcpp`, or any `*_msgs`. If it needs
-  ROS, it isn't domain.
-* Lifecycle by default for anything owning a resource.
-* `declare_parameter` for every parameter — a silent `get_parameter` on an
-  undeclared name is a bug.
-* QoS matches semantics — sensor data best-effort, commands reliable,
-  latched config transient-local.
-* Tests run under `colcon test`; never `sleep(N)` to synchronise — use
-  futures, conditions, or `launch_testing.ReadyToTest`.
-
----
-
-## Adding your own
-
-**A skill** — create `skills/<snake_case_name>/SKILL.md` with frontmatter:
+| `uab-architect` | Design with trade-offs, before code | no | opus |
+| `uab-test-writer` | Tests that are proven to fail | tests only | opus |
+| `uab-build-fixer` | Broken builds: CMake, colcon, cargo, uv, npm | yes | opus |
+| `uab-ml-debugger` | Training crashes, NaN, no learning | yes | opus |
+| `uab-reviewer` | One review for every language | no | opus |
+| `uab-safety-reviewer` | Motion, actuators, irreversible operations | no | opus |
+| `uat-operator` | Start, drive, observe, stop | no | sonnet |
+| `uat-diagnoser` | Root cause with evidence; also for pasted logs | no | opus |
+| `uat-fixer` | Smallest fix with a regression test | yes | opus |
+
+- Agents find the project type and load the matching skill. The routing table is in `CLAUDE.md`.
+- Agents cannot ask you. They return `NEEDS_INPUT` or `NEEDS_APPROVAL`, and the main session asks.
+- `uat-operator` stops before it moves real hardware, changes production data or costs money.
+- "No" under *Edits files* means that the agent has no edit tool. It still has Bash, so this is an
+  instruction, not a sandbox. Use Claude Code permissions for a hard limit.
+- Each agent has short built-in rules for ponytail (least code) and caveman (short reports), also
+  without the plugins. The table of what applies where is in `CLAUDE.md`.
+
+## Rules
+
+| File | Loads | Content |
+|---|---|---|
+| `development.md` | Always | Smallest change, layers, checked input, proof, ask first |
+| `testing.md` | Test files | No sleeps, tests that can fail |
+| `ros2.md` | ROS 2 files | Build, parameters, QoS, frames, hardware |
+
+Put facts about one robot or project in that project's `CLAUDE.md`, not here.
+
+## Change the collection
+
+**A skill** is `skills/<name>/SKILL.md`, lower case with hyphens:
 
 ```markdown
 ---
-name: my_skill
-description: One line. This is what Claude matches against, so be specific
-             about when the skill applies.
+name: my-skill
+description: Does X and Y. Use when the user does A, B or C.
 ---
-
-# My Skill
-...body: patterns, templates, do/don't...
 ```
 
-Include *When to Use* and *When NOT to Use* sections before the guidance
-to make the skill’s scope explicit.
+- The description decides when it loads: third person, what it does **and** when to use it, the words a
+  user would type, at most 1024 characters.
+- Write only what the model does not know already: decisions, traps, project conventions, checks.
+- Keep `SKILL.md` under 500 lines. Put details in `references/`, one level deep, and say when to read
+  each file.
+- Run every code example once before you add it.
+- Try it on three real requests: one that should load it, one that should not, one hard case.
+- For a manual-only skill, start the description with "EXPLICIT INVOCATION ONLY" and add a line to
+  `CLAUDE.md`. In Claude Code, `disable-model-invocation: true` enforces it.
 
-The directory name is the slash command (`/my_skill`). Add a row to the
-table in `CLAUDE.md` so it shows up in the session orientation.
+**An agent** is `agents/<name>.md`. Give it one job, the fewest tools, a fixed report format and a stop
+condition. Add it to the routing table in `CLAUDE.md`, or it never starts.
 
-Keep `SKILL.md` to what's needed *every* time the skill runs, and push bulky
-lookup material into a `references/` subdirectory that the body points at, so
-it's read only when relevant — `robotics-mentor/references/probe-questions.md`
-is the example.
+**A plugin** with hooks: do not copy its `SKILL.md`. Add a line to `REGISTRY` in
+`skills/plugin-skills-setup/scripts/setup_plugins.sh`.
 
-**A manual-only skill** — skill matching runs off `description`, so to stop one
-auto-loading, lead the description with the prohibition instead of the topic:
+Then update the tables here and in `CLAUDE.md`, and run:
 
-```markdown
-description: EXPLICIT INVOCATION ONLY. Do NOT load this skill by topic match —
-             load it only when the user literally types /my_skill. <what it does>
+```bash
+python3 scripts/check_collection.py
 ```
 
-That's heuristic on its own, so back it with a line in `CLAUDE.md` (always in
-context) saying the skill is manual-only. `robotics-mentor` does both.
-
-**A third-party plugin** (hooks + skills, e.g. ponytail) — don't copy its
-`SKILL.md` into `skills/`, the hooks would be lost. Add one line to `REGISTRY` in
-`skills/plugin-skills-setup/scripts/setup_plugins.sh`
-(`name|owner/repo|plugin@marketplace|default-mode`) and run `install <name>`.
-
-**An agent** — create `agents/<name>.md`:
-
-```markdown
----
-name: my-agent
-description: When to use this agent, and what it returns.
-tools: ["Read", "Grep", "Glob", "Bash"]
-model: opus
----
-
-You are ...
-```
-
-Give it the narrowest tool set that does the job — review agents should not
-have `Write` or `Edit`. Then add it to the appropriate `uab`/`uat` routing
-table in `CLAUDE.md`, or it will never be triggered.
-
----
+It finds broken links, wrong names, files that are too long, and skills or agents that the tables forget.
 
 ## Other coding agents (Codex, Antigravity, …)
 
@@ -852,7 +281,10 @@ Behaviour:
   `.agent.md` suffix, so `agents/` and `commands/` are not linked for those.
   Rules in `rules/` are auto-loaded only by Claude Code and the agents with a
   rules link above; for the rest, `AGENTS.md` (= `CLAUDE.md`) is the entry
-  point and lists them.
+  point and lists them. The `paths:` filter is a Claude Code feature: other
+  agents may load every rule every time.
+* **No `AGENTS.md` or `.agents/` is stored in this repository.** The script
+  creates them as links in the workspace, so they cannot become outdated.
 * **Agent-specific wording** — skills and `CLAUDE.md` mention Claude Code
   features (`uab`/`uat`, slash commands, sub-agent names). Other agents read
   them as plain instructions; tool names in agent frontmatter may not map 1:1.
@@ -860,14 +292,8 @@ Behaviour:
 Add a new agent by adding one line to `MAPPINGS` (and `DESCRIPTIONS`) in the
 script: `"<link path from workspace root>:<path inside .claude/>"`.
 
----
-
 ## Settings
 
-`settings.json` (checked in) sets `defaultMode: acceptEdits` and pre-allows
-the routine ROS 2 toolchain — `colcon build/test`, `ros2 *`, `rosdep`, `vcs`,
-`pytest`, `python3`, read-only `git`. It denies `sudo`, `docker`, `rm -rf`,
-and reads of `.env` / `~/.ssh`. `git push` prompts.
-
-`settings.local.json` is machine-local and untracked — put personal
-allowances there rather than widening the shared file.
+`settings.json` and `settings.local.json` are ignored by git and stay on your machine. A good start is
+to allow the build and test commands you use, ask before `git push`, and deny `sudo` and reading `.env`
+and `~/.ssh`.

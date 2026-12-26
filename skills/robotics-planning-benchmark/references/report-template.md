@@ -4,13 +4,13 @@
 
 ```json
 {
-  "schema": "arche.bench.run.v1",
+  "schema": "robot.bench.run.v1",
   "run_id": "2026-11-20T10-31-02Z-ab12cd",
-  "command": "arche-benchmark run scenarios/arm7_shelf.toml --solvers trajopt,ompl.rrtconnect",
+  "command": "robot-benchmark run scenarios/arm7_shelf.toml --solvers trajopt,ompl.rrtconnect",
   "code": { "commit": "<sha>", "dirty": false, "rust_toolchain": "1.99.1",
             "profile": "bench", "features": ["ompl"], "rustflags": "" },
   "solvers": [
-    { "id": "arche_planner_ompl/OmplPlanner", "algorithm": "RRTConnect",
+    { "id": "robot_planner_ompl/OmplPlanner", "algorithm": "RRTConnect",
       "backend_versions": { "ompl": "2.0.2" }, "params": { "range": 0.0 } }
   ],
   "machine": { "cpu": "AMD Ryzen 9 7950X", "cores_used": 1, "smt": true,
@@ -27,7 +27,7 @@
 ## 2. Per-trial record (JSON Lines, `trials.jsonl`, one line per trial)
 
 ```json
-{"run_id":"…","solver":"arche_planner_ompl/OmplPlanner","algorithm":"RRTConnect",
+{"run_id":"…","solver":"robot_planner_ompl/OmplPlanner","algorithm":"RRTConnect",
  "query":"shelf_pick_03","seed":17,"trial":17,"status":"success","failure_reason":null,
  "solver_reported_success":true,"t_setup_s":0.41,"t_solve_s":0.083,
  "joint_path_len":3.92,"tcp_path_len_m":1.27,"min_clearance_m":0.021,

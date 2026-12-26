@@ -1,13 +1,12 @@
 # Build Scripts and Sanitizers for FFI Crates
 
-Illustrative recipes for Step 05. Verify each against the installed
-library versions before relying on it, and record the verified commands in
-`STATUS.md`.
+Illustrative recipes. Verify each against the installed library versions
+before relying on it.
 
 ## build.rs with pkg-config and a version pin
 
 ```rust
-// rust/crates/arche-ffi-pinocchio/build.rs
+// rust/crates/robot-ffi-pinocchio/build.rs
 fn main() {
     println!("cargo::rerun-if-changed=cpp/shim.hpp");
     println!("cargo::rerun-if-changed=cpp/shim.cpp");
@@ -23,7 +22,7 @@ fn main() {
         .probe("pinocchio")
     {
         Ok(lib) if lib.version.starts_with("4.") => lib,
-        Ok(lib) => panic!("arche-ffi-pinocchio needs Pinocchio 4.x, found {}", lib.version),
+        Ok(lib) => panic!("robot-ffi-pinocchio needs Pinocchio 4.x, found {}", lib.version),
         Err(e) => panic!(
             "Pinocchio not found via pkg-config ({e}). Source /opt/ros/<distro>/setup.bash \
              or set PKG_CONFIG_PATH."
@@ -38,7 +37,7 @@ fn main() {
         .flag_if_supported("-Wextra")
         // match the legacy colcon Release build; never -ffast-math
         .opt_level(2)
-        .compile("arche_ffi_pinocchio_shim");
+        .compile("robot_ffi_pinocchio_shim");
 }
 ```
 
@@ -55,11 +54,11 @@ Notes:
 ## Feature-gating optional backends
 
 ```toml
-# rust/crates/arche-cli/Cargo.toml (composition root)
+# rust/crates/robot-cli/Cargo.toml (composition root)
 [features]
 default = []
-pinocchio = ["dep:arche-ffi-pinocchio"]
-ompl = ["dep:arche-ffi-ompl"]
+pinocchio = ["dep:robot-ffi-pinocchio"]
+ompl = ["dep:robot-ffi-ompl"]
 ```
 
 CI cells without the C++ libraries build with default features only.
@@ -74,7 +73,7 @@ so run sanitizers in a **dedicated CI job** with an explicit override:
 export RUSTFLAGS="-Zsanitizer=address"
 export CXXFLAGS="-fsanitize=address -fno-omit-frame-pointer"
 export ASAN_OPTIONS="detect_leaks=1:abort_on_error=1"
-cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p arche-ffi-pinocchio
+cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p robot-ffi-pinocchio
 ```
 
 - `-Zbuild-std` rebuilds std with the sanitizer; without it, false
@@ -89,9 +88,9 @@ cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p arche-ffi-p
 Stable-toolchain fallback: valgrind.
 
 ```bash
-cargo test -p arche-ffi-pinocchio --no-run
+cargo test -p robot-ffi-pinocchio --no-run
 valgrind --error-exitcode=1 --leak-check=full \
-  target/debug/deps/arche_ffi_pinocchio-<hash> --test-threads=1
+  target/debug/deps/robot_ffi_pinocchio-<hash> --test-threads=1
 ```
 
 Known noise: Pinocchio/Boost static initialisers report "still reachable"
@@ -100,16 +99,15 @@ blocks. Suppress them with a reviewed suppressions file, never with
 
 ## octomap double free (coal/fcl on Lyrical)
 
-The legacy coal and fcl collision tests carry a workaround for an octomap
-1.9/1.10 double free (`STATUS.md` §4.2 confirms it holds on Lyrical).
-Expect the problem to reappear when
-`arche-ffi-coal` links coal with octomap. Reproduce under ASan first,
+The Arche coal and fcl collision tests carry a workaround for an octomap
+1.9/1.10 double free, also seen on Lyrical (its `STATUS.md` §4.2). Expect the problem to reappear when
+`robot-ffi-coal` links coal with octomap. Reproduce under ASan first,
 then apply the same workaround as the C++ tests. Document it in the crate.
 
 ## CI layout for FFI crates
 
 | Job | Toolchain | Runs |
 |---|---|---|
-| `ffi-linux` | pinned stable | ROS setup sourced, `cargo test -p arche-ffi-*` |
+| `ffi-linux` | pinned stable | ROS setup sourced, `cargo test -p robot-ffi-*` |
 | `ffi-asan` | nightly (explicit) | ASan command above, FFI crates only |
 | `check` (existing) | pinned stable | pure-Rust crates on Ubuntu + macOS, FFI crates excluded |

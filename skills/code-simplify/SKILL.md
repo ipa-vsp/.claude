@@ -13,7 +13,7 @@ Same job as Claude Code's `/simplify`, written as a plain skill so every agent c
 
 ## When NOT to use
 - To find bugs: run a review first (`/code-review` in Claude Code, `/ponytail-review`, or the
-  `code-reviewer` agent). Simplify after the bugs are fixed.
+  `uab-reviewer` agent). Simplify after the bugs are fixed.
 - In Claude Code: use the built-in `/simplify`.
 - On safety-critical paths, or on lifecycle/QoS/`declare_parameter` boilerplate the rules in
   `.claude/rules/` require. The rules win over "less code".
